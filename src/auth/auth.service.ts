@@ -43,7 +43,7 @@ export class AuthService {
     });
 
     // Generate tokens
-    const tokens = await this.generateTokens(user.id, user.email);
+    const tokens = this.generateTokens(user.id, user.email);
 
     // Hash refresh token and update user
     const hashedRt = await bcrypt.hash(tokens.refreshToken, 12);
@@ -82,7 +82,7 @@ export class AuthService {
     }
 
     // Generate tokens
-    const tokens = await this.generateTokens(user.id, user.email);
+    const tokens = this.generateTokens(user.id, user.email);
 
     // Hash refresh token and update user
     const hashedRt = await bcrypt.hash(tokens.refreshToken, 12);
@@ -105,9 +105,12 @@ export class AuthService {
 
   async validateToken(token: string): Promise<ValidateResponseDto> {
     try {
-      const decoded = this.jwtService.verify(token, {
-        secret: process.env.JWT_ACCESS_SECRET,
-      });
+      const decoded = this.jwtService.verify<{ userId: string; email: string }>(
+        token,
+        {
+          secret: process.env.JWT_ACCESS_SECRET,
+        },
+      );
 
       const user = await this.prisma.user.findUnique({
         where: { id: decoded.userId },
@@ -127,6 +130,7 @@ export class AuthService {
         user,
       };
     } catch (error) {
+      console.log(`🚀 ~ AuthService ~ validateToken ~ error:`, error);
       return { valid: false };
     }
   }
@@ -151,7 +155,7 @@ export class AuthService {
     };
   }
 
-  private async generateTokens(userId: string, email: string) {
+  private generateTokens(userId: string, email: string) {
     const payload = { userId, email };
 
     const accessToken = this.jwtService.sign(payload, {
